@@ -1,0 +1,29 @@
+diff --git a/src-tauri/src/account.rs b/src-tauri/src/account.rs
+index fb7f3d9..2e7cf87 100644
+--- a/src-tauri/src/account.rs
++++ b/src-tauri/src/account.rs
+@@ -249,9 +249,23 @@ async fn login(
+             })
+         });
+ 
+-    // TODO: Team Selection
++    // Team selection: prefer ILOADER_TEAM_ID (default 93YH86Y6L3, paid team), fallback to first
++    let pick_team = |teams: &Vec<isideload::dev::teams::DeveloperTeam>| -> Option<String> {
++        let want = std::env::var("ILOADER_TEAM_ID").unwrap_or_else(|_| "93YH86Y6L3".to_string());
++        for t in teams.iter() {
++            tracing::info!("Available team: {} ({:?}, {:?})", t.team_id, t.name, t.r#type);
++        }
++        let chosen = teams
++            .iter()
++            .find(|t| t.team_id == want)
++            .or_else(|| teams.first())
++            .map(|t| t.team_id.clone());
++        tracing::info!("Selected team: {:?}", chosen);
++        chosen
++    };
+ 
+     let sideloader = SideloaderBuilder::new(dev_session, email.to_lowercase())
++        .team_selection(isideload::sideload::TeamSelection::PromptOnce(pick_team))
+         .machine_name("iloader".into())
+         .storage(create_sideloading_storage(app)?)
+         .extensions_behavior(ExtensionsBehaviorSelection::Fixed(
